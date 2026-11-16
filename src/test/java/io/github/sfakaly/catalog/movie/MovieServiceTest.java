@@ -92,16 +92,15 @@ class MovieServiceTest {
         MovieCreateRequest dto = new MovieCreateRequest("test title", "test description", AgeRating.ANY, 1000);
         Movie movie = movie(null);
         Movie savedMovie = movie(100L);
-        MovieResponse expectedMovieResponse = movieResponse(100L, "test title");
-
+        MovieResponse expectedResponse = movieResponse(100L, "test title");
 
         given(movieMapper.toEntity(dto)).willReturn(movie);
         given(movieRepository.save(movie)).willReturn(savedMovie);
-        given(movieMapper.toResponse(savedMovie)).willReturn(expectedMovieResponse);
+        given(movieMapper.toResponse(savedMovie)).willReturn(expectedResponse);
 
         MovieResponse actualResponse = movieService.create(dto);
 
-        assertEquals(expectedMovieResponse, actualResponse);
+        assertEquals(expectedResponse, actualResponse);
 
         then(movieMapper).should().toEntity(dto);
         then(movieRepository).should().save(movie);

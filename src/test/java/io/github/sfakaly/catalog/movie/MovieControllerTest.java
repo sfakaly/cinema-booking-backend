@@ -4,7 +4,6 @@ import io.github.sfakaly.catalog.movie.dto.MovieCreateRequest;
 import io.github.sfakaly.catalog.movie.dto.MoviePatchRequest;
 import io.github.sfakaly.catalog.movie.dto.MovieResponse;
 import io.github.sfakaly.exception.ResourceNotFoundException;
-import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.AutoConfigureJsonTesters;
@@ -100,8 +99,8 @@ class MovieControllerTest {
                 .andExpect(jsonPath("$.content[0].title").value("test 1"))
                 .andExpect(jsonPath("$.content[1].id").value(101))
                 .andExpect(jsonPath("$.content[1].title").value("test 2"))
-                .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.totalPages").value(1));
+                .andExpect(jsonPath("$.page.totalElements").value(2))
+                .andExpect(jsonPath("$.page.totalPages").value(1));
 
         then(movieService).should().findAll(pageable);
     }
@@ -158,7 +157,7 @@ class MovieControllerTest {
     @Test
     void patch_whenMovieExists_returnsMovieResponse() throws Exception {
         Long id = 100L;
-        MoviePatchRequest dto = new MoviePatchRequest("test updated title", "test description", AgeRating.ANY, 1000);
+        MoviePatchRequest dto = new MoviePatchRequest("updated test title", "test description", AgeRating.ANY, 1000);
         MovieResponse expectedResponse = movieResponse(id, "test updated title");
 
         given(movieService.patch(id, dto)).willReturn(expectedResponse);
@@ -181,7 +180,7 @@ class MovieControllerTest {
     @Test
     void patch_whenMovieDoesNotExist_throwsResourceNotFoundException() throws Exception {
         Long id = 999L;
-        MoviePatchRequest dto = new MoviePatchRequest("test updated title", "test description", AgeRating.ANY, 1000);
+        MoviePatchRequest dto = new MoviePatchRequest("updated test title", "test description", AgeRating.ANY, 1000);
 
         given(movieService.patch(id, dto)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(id)));
 
