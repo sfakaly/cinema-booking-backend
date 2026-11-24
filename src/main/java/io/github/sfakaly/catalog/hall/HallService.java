@@ -90,6 +90,6 @@ public class HallService {
 
     private Cinema findCinemaOrThrow(Integer id) {
         return cinemaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Hall with %d id not found".formatted(id)));
+                .orElseThrow(() -> new ResourceNotFoundException("Cinema with %d id not found".formatted(id)));
     }
 }
