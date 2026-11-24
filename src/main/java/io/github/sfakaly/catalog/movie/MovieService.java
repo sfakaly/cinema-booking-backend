@@ -24,8 +24,8 @@ public class MovieService {
 
     @Transactional(readOnly = true)
     public Page<MovieResponse> findAll(Pageable pageable) {
-        Page<Movie> moviePage = movieRepository.findAll(pageable);
-        return moviePage.map(movieMapper::toResponse);
+        return movieRepository.findAll(pageable)
+                .map(movieMapper::toResponse);
     }
 
     @Transactional

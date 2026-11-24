@@ -22,6 +22,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class MovieServiceTest {
 
+    private static final String MOVIE_TITLE = "test title";
+    private static final String UPDATED_MOVIE_TITLE = "changed test title";
+
     @Mock
     private MovieRepository movieRepository;
 
@@ -33,43 +36,44 @@ class MovieServiceTest {
 
     @Test
     void findById_whenMovieExists_returnsMovieResponse() {
-        Long id = 100L;
+        Long movieId = 250L;
 
-        Movie movie = movie(id);
-        MovieResponse expectedMovieResponse = movieResponse(id, "test title");
+        Movie movie = movie(movieId);
+        MovieResponse expectedResponse = movieResponse(movieId, MOVIE_TITLE);
 
-        given(movieRepository.findById(id)).willReturn(Optional.of(movie));
-        given(movieMapper.toResponse(movie)).willReturn(expectedMovieResponse);
+        given(movieRepository.findById(movieId)).willReturn(Optional.of(movie));
+        given(movieMapper.toResponse(movie)).willReturn(expectedResponse);
 
-        MovieResponse actualResponse = movieService.findById(id);
+        MovieResponse actualResponse = movieService.findById(movieId);
 
-        assertEquals(expectedMovieResponse, actualResponse);
+        assertEquals(expectedResponse, actualResponse);
 
-        then(movieRepository).should().findById(id);
+        then(movieRepository).should().findById(movieId);
         then(movieMapper).should().toResponse(movie);
     }
 
     @Test
     void findById_whenMovieDoesNotExist_throwsResourceNotFoundException() {
-        Long id = 999L;
+        Long movieId = 999L;
 
-        given(movieRepository.findById(id)).willReturn(Optional.empty());
+        given(movieRepository.findById(movieId)).willReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
-                movieService.findById(id));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
+                movieService.findById(movieId));
 
-        assertEquals("Movie with %d id not found".formatted(id), ex.getMessage());
+        assertEquals("Movie with %d id not found".formatted(movieId), exception.getMessage());
 
-        then(movieRepository).should().findById(id);
+        then(movieRepository).should().findById(movieId);
         then(movieMapper).shouldHaveNoInteractions();
     }
 
     @Test
     void findAll_returnsMovieResponsePage() {
+        Long movieId = 250L;
 
         Pageable pageable = PageRequest.of(0, 20, Sort.by("id").ascending());
-        Movie movie = movie(100L);
-        MovieResponse expectedResponse = movieResponse(100L, "test title");
+        Movie movie = movie(movieId);
+        MovieResponse expectedResponse = movieResponse(movieId, MOVIE_TITLE);
 
         Page<Movie> moviePage = new PageImpl<>(List.of(movie), pageable, 1);
         Page<MovieResponse> expectedPage = new PageImpl<>(List.of(expectedResponse), pageable, 1);
@@ -79,7 +83,6 @@ class MovieServiceTest {
 
         Page<MovieResponse> actualPage = movieService.findAll(pageable);
 
-        assertNotNull(actualPage);
         assertEquals(expectedPage, actualPage);
 
         then(movieRepository).should().findAll(pageable);
@@ -87,88 +90,89 @@ class MovieServiceTest {
     }
 
     @Test
-    void create_validDto_returnsMovieResponse() {
+    void create_whenRequestIsValid_returnsMovieResponse() {
+        Long movieId = 250L;
 
-        MovieCreateRequest dto = new MovieCreateRequest("test title", "test description", AgeRating.ANY, 1000);
+        MovieCreateRequest request = new MovieCreateRequest(MOVIE_TITLE, "test description", AgeRating.ANY, 1000);
         Movie movie = movie(null);
-        Movie savedMovie = movie(100L);
-        MovieResponse expectedResponse = movieResponse(100L, "test title");
+        Movie savedMovie = movie(movieId);
+        MovieResponse expectedResponse = movieResponse(movieId, MOVIE_TITLE);
 
-        given(movieMapper.toEntity(dto)).willReturn(movie);
+        given(movieMapper.toEntity(request)).willReturn(movie);
         given(movieRepository.save(movie)).willReturn(savedMovie);
         given(movieMapper.toResponse(savedMovie)).willReturn(expectedResponse);
 
-        MovieResponse actualResponse = movieService.create(dto);
+        MovieResponse actualResponse = movieService.create(request);
 
         assertEquals(expectedResponse, actualResponse);
 
-        then(movieMapper).should().toEntity(dto);
+        then(movieMapper).should().toEntity(request);
         then(movieRepository).should().save(movie);
         then(movieMapper).should().toResponse(savedMovie);
     }
 
     @Test
     void delete_whenMovieExists_deletesMovie() {
-        Long id = 100L;
-        Movie movie = movie(id);
+        Long movieId = 250L;
+        Movie movie = movie(movieId);
 
-        given(movieRepository.findById(id)).willReturn(Optional.of(movie));
+        given(movieRepository.findById(movieId)).willReturn(Optional.of(movie));
 
-        movieService.delete(id);
+        movieService.delete(movieId);
 
-        then(movieRepository).should().findById(id);
+        then(movieRepository).should().findById(movieId);
         then(movieRepository).should().delete(movie);
     }
 
     @Test
     void delete_whenMovieDoesNotExist_throwsResourceNotFoundException() {
-        Long id = 999L;
+        Long movieId = 999L;
 
-        given(movieRepository.findById(id)).willReturn(Optional.empty());
+        given(movieRepository.findById(movieId)).willReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
-                movieService.delete(id));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
+                movieService.delete(movieId));
 
-        assertEquals("Movie with %d id not found".formatted(id), ex.getMessage());
+        assertEquals("Movie with %d id not found".formatted(movieId), exception.getMessage());
 
-        then(movieRepository).should().findById(id);
+        then(movieRepository).should().findById(movieId);
         then(movieRepository).should(never()).delete(any(Movie.class));
     }
 
     @Test
     void patch_whenMovieExists_returnsMovieResponse() {
-        Long id = 100L;
+        Long movieId = 250L;
 
-        MoviePatchRequest dto = new MoviePatchRequest("changed test title", "test description", AgeRating.ANY, 1000);
-        Movie movie = movie(id);
-        MovieResponse expectedMovieResponse = movieResponse(id, "changed test title");
+        MoviePatchRequest request = new MoviePatchRequest(UPDATED_MOVIE_TITLE, "test description", AgeRating.ANY, 1000);
+        Movie movie = movie(movieId);
+        MovieResponse expectedResponse = movieResponse(movieId, UPDATED_MOVIE_TITLE);
 
-        given(movieRepository.findById(id)).willReturn(Optional.of(movie));
-        given(movieMapper.toResponse(movie)).willReturn(expectedMovieResponse);
+        given(movieRepository.findById(movieId)).willReturn(Optional.of(movie));
+        given(movieMapper.toResponse(movie)).willReturn(expectedResponse);
 
-        MovieResponse actualResponse = movieService.patch(id, dto);
+        MovieResponse actualResponse = movieService.patch(movieId, request);
 
-        assertEquals(expectedMovieResponse, actualResponse);
+        assertEquals(expectedResponse, actualResponse);
 
-        then(movieRepository).should().findById(id);
-        then(movieMapper).should().patchEntityFromRequest(dto, movie);
+        then(movieRepository).should().findById(movieId);
+        then(movieMapper).should().patchEntityFromRequest(request, movie);
         then(movieMapper).should().toResponse(movie);
     }
 
     @Test
     void patch_whenMovieDoesNotExist_throwsResourceNotFoundException() {
-        Long id = 999L;
+        Long movieId = 999L;
 
-        MoviePatchRequest dto = new MoviePatchRequest("changed test title", "test description", AgeRating.ANY, 1000);
+        MoviePatchRequest request = new MoviePatchRequest(UPDATED_MOVIE_TITLE, "test description", AgeRating.ANY, 1000);
 
-        given(movieRepository.findById(id)).willReturn(Optional.empty());
+        given(movieRepository.findById(movieId)).willReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
-                movieService.patch(id, dto));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
+                movieService.patch(movieId, request));
 
-        assertEquals("Movie with %d id not found".formatted(id), ex.getMessage());
+        assertEquals("Movie with %d id not found".formatted(movieId), exception.getMessage());
 
-        then(movieRepository).should().findById(id);
+        then(movieRepository).should().findById(movieId);
         then(movieMapper).shouldHaveNoInteractions();
     }
 

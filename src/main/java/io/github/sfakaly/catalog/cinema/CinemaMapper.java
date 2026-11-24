@@ -15,6 +15,8 @@ public interface CinemaMapper {
     CinemaResponse toResponse(Cinema cinema);
 
     @Mapping(target = "id", ignore = true)
-    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @BeanMapping(
+            unmappedTargetPolicy = ReportingPolicy.IGNORE,
+            nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void patchEntityFromRequest(CinemaPatchRequest dto, @MappingTarget Cinema cinema);
 }

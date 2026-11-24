@@ -15,6 +15,8 @@ public interface MovieMapper {
     MovieResponse toResponse(Movie movie);
 
     @Mapping(target = "id", ignore = true)
-    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @BeanMapping(
+            unmappedTargetPolicy = ReportingPolicy.IGNORE,
+            nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void patchEntityFromRequest(MoviePatchRequest dto, @MappingTarget Movie movie);
 }

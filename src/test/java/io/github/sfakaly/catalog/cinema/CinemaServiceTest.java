@@ -23,6 +23,9 @@ import static org.mockito.Mockito.never;
 @ExtendWith(MockitoExtension.class)
 class CinemaServiceTest {
 
+    private static final String CINEMA_NAME = "test name";
+    private static final String UPDATED_CINEMA_NAME = "changed test name";
+
     @Mock
     private CinemaRepository cinemaRepository;
 
@@ -34,42 +37,44 @@ class CinemaServiceTest {
 
     @Test
     void findById_whenCinemaExists_returnsCinemaResponse() {
-        Integer id = 100;
+        Integer cinemaId = 100;
 
-        Cinema cinema = cinema(id);
-        CinemaResponse expectedResponse = cinemaResponse(id, "test name");
+        Cinema cinema = cinema(cinemaId);
+        CinemaResponse expectedResponse = cinemaResponse(cinemaId, CINEMA_NAME);
 
-        given(cinemaRepository.findById(id)).willReturn(Optional.of(cinema));
+        given(cinemaRepository.findById(cinemaId)).willReturn(Optional.of(cinema));
         given(cinemaMapper.toResponse(cinema)).willReturn(expectedResponse);
 
-        CinemaResponse actualCinemaResponse = cinemaService.findById(id);
+        CinemaResponse actualResponse = cinemaService.findById(cinemaId);
 
-        assertEquals(expectedResponse, actualCinemaResponse);
+        assertEquals(expectedResponse, actualResponse);
 
-        then(cinemaRepository).should().findById(id);
+        then(cinemaRepository).should().findById(cinemaId);
         then(cinemaMapper).should().toResponse(cinema);
     }
 
     @Test
     void findById_whenCinemaDoesNotExist_throwsResourceNotFoundException() {
-        Integer id = 999;
+        Integer cinemaId = 999;
 
-        given(cinemaRepository.findById(id)).willReturn(Optional.empty());
+        given(cinemaRepository.findById(cinemaId)).willReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
-                cinemaService.findById(id));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
+                cinemaService.findById(cinemaId));
 
-        assertEquals("Cinema with %d id not found".formatted(id), ex.getMessage());
+        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
 
-        then(cinemaRepository).should().findById(id);
+        then(cinemaRepository).should().findById(cinemaId);
         then(cinemaMapper).shouldHaveNoInteractions();
     }
 
     @Test
     void findAll_returnsCinemaResponsePage() {
+        Integer cinemaId = 100;
+
         Pageable pageable = PageRequest.of(0, 20, Sort.by("id").ascending());
-        Cinema cinema = cinema(100);
-        CinemaResponse expectedResponse = cinemaResponse(100, "test name");
+        Cinema cinema = cinema(cinemaId);
+        CinemaResponse expectedResponse = cinemaResponse(cinemaId, CINEMA_NAME);
 
         Page<Cinema> cinemaPage = new PageImpl<>(List.of(cinema), pageable, 1);
         Page<CinemaResponse> expectedPage = new PageImpl<>(List.of(expectedResponse), pageable, 1);
@@ -79,7 +84,6 @@ class CinemaServiceTest {
 
         Page<CinemaResponse> actualPage = cinemaService.findAll(pageable);
 
-        assertNotNull(actualPage);
         assertEquals(expectedPage, actualPage);
 
         then(cinemaRepository).should().findAll(pageable);
@@ -87,93 +91,94 @@ class CinemaServiceTest {
     }
 
     @Test
-    void create_validDto_returnsCinemaResponse() {
+    void create_whenRequestIsValid_returnsCinemaResponse() {
+        Integer cinemaId = 100;
 
-        CinemaCreateRequest dto = new CinemaCreateRequest("test name", "test address");
+        CinemaCreateRequest request = new CinemaCreateRequest(CINEMA_NAME, "test address");
         Cinema cinema = cinema(null);
-        Cinema savedCinema = cinema(100);
-        CinemaResponse expectedResponse = cinemaResponse(100, "test name");
+        Cinema savedCinema = cinema(cinemaId);
+        CinemaResponse expectedResponse = cinemaResponse(cinemaId, CINEMA_NAME);
 
-        given(cinemaMapper.toEntity(dto)).willReturn(cinema);
+        given(cinemaMapper.toEntity(request)).willReturn(cinema);
         given(cinemaRepository.save(cinema)).willReturn(savedCinema);
         given(cinemaMapper.toResponse(savedCinema)).willReturn(expectedResponse);
 
-        CinemaResponse actualResponse = cinemaService.create(dto);
+        CinemaResponse actualResponse = cinemaService.create(request);
 
         assertEquals(expectedResponse, actualResponse);
 
-        then(cinemaMapper).should().toEntity(dto);
+        then(cinemaMapper).should().toEntity(request);
         then(cinemaRepository).should().save(cinema);
         then(cinemaMapper).should().toResponse(savedCinema);
     }
 
     @Test
     void delete_whenCinemaExists_deletesCinema() {
-        Integer id = 100;
-        Cinema cinema = cinema(id);
+        Integer cinemaId = 100;
+        Cinema cinema = cinema(cinemaId);
 
-        given(cinemaRepository.findById(id)).willReturn(Optional.of(cinema));
+        given(cinemaRepository.findById(cinemaId)).willReturn(Optional.of(cinema));
 
-        cinemaService.delete(id);
+        cinemaService.delete(cinemaId);
 
-        then(cinemaRepository).should().findById(id);
+        then(cinemaRepository).should().findById(cinemaId);
         then(cinemaRepository).should().delete(cinema);
     }
 
     @Test
     void delete_whenCinemaDoesNotExist_throwsResourceNotFoundException() {
-        Integer id = 999;
+        Integer cinemaId = 999;
 
-        given(cinemaRepository.findById(id)).willReturn(Optional.empty());
+        given(cinemaRepository.findById(cinemaId)).willReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
-                cinemaService.delete(id));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
+                cinemaService.delete(cinemaId));
 
-        assertEquals("Cinema with %d id not found".formatted(id), ex.getMessage());
+        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
 
-        then(cinemaRepository).should().findById(id);
+        then(cinemaRepository).should().findById(cinemaId);
         then(cinemaRepository).should(never()).delete(any(Cinema.class));
     }
 
     @Test
     void patch_whenCinemaExists_returnsCinemaResponse() {
-        Integer id = 100;
+        Integer cinemaId = 100;
 
-        CinemaPatchRequest dto = new CinemaPatchRequest("changed test name", "test address");
-        Cinema cinema = cinema(id);
-        CinemaResponse expectedResponse = cinemaResponse(id, "changed test name");
+        CinemaPatchRequest request = new CinemaPatchRequest(UPDATED_CINEMA_NAME, "test address");
+        Cinema cinema = cinema(cinemaId);
+        CinemaResponse expectedResponse = cinemaResponse(cinemaId, UPDATED_CINEMA_NAME);
 
-        given(cinemaRepository.findById(id)).willReturn(Optional.of(cinema));
+        given(cinemaRepository.findById(cinemaId)).willReturn(Optional.of(cinema));
         given(cinemaMapper.toResponse(cinema)).willReturn(expectedResponse);
 
-        CinemaResponse actualResponse = cinemaService.patch(id, dto);
+        CinemaResponse actualResponse = cinemaService.patch(cinemaId, request);
 
         assertEquals(expectedResponse, actualResponse);
 
-        then(cinemaRepository).should().findById(id);
-        then(cinemaMapper).should().patchEntityFromRequest(dto, cinema);
+        then(cinemaRepository).should().findById(cinemaId);
+        then(cinemaMapper).should().patchEntityFromRequest(request, cinema);
         then(cinemaMapper).should().toResponse(cinema);
     }
 
     @Test
     void patch_whenCinemaDoesNotExist_throwsResourceNotFoundException() {
-        Integer id = 999;
+        Integer cinemaId = 999;
 
-        CinemaPatchRequest dto = new CinemaPatchRequest("changed test name", "test address");
+        CinemaPatchRequest request = new CinemaPatchRequest(UPDATED_CINEMA_NAME, "test address");
 
-        given(cinemaRepository.findById(id)).willReturn(Optional.empty());
+        given(cinemaRepository.findById(cinemaId)).willReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
-                cinemaService.patch(id, dto));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
+                cinemaService.patch(cinemaId, request));
 
-        assertEquals("Cinema with %d id not found".formatted(id), ex.getMessage());
+        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
 
-        then(cinemaRepository).should().findById(id);
+        then(cinemaRepository).should().findById(cinemaId);
         then(cinemaMapper).shouldHaveNoInteractions();
     }
 
     private static Cinema cinema(Integer id) {
-        return new Cinema(id, "test name", "test address");
+        return new Cinema(id, CINEMA_NAME, "test address");
     }
 
     private static CinemaResponse cinemaResponse(Integer id, String name) {
