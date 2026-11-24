@@ -5,7 +5,12 @@ import io.github.sfakaly.catalog.hall.dto.HallListResponse;
 import io.github.sfakaly.catalog.hall.dto.HallPatchRequest;
 import io.github.sfakaly.catalog.hall.dto.HallResponse;
 import io.github.sfakaly.config.CentralMappingConfig;
-import org.mapstruct.*;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 
 @Mapper(config = CentralMappingConfig.class)
 public interface HallMapper {
