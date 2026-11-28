@@ -14,13 +14,15 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 
 import java.util.List;
 
-import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -39,6 +41,10 @@ class MovieControllerTest {
 
     private static final String BASE_URL = "/api/v1/movies";
 
+    private static final String MOVIE_TITLE = "test title";
+    private static final String MOVIE_DESCRIPTION = "test description";
+    private static final String UPDATED_MOVIE_TITLE = "changed test title";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -48,55 +54,59 @@ class MovieControllerTest {
     @Autowired
     private JacksonTester<MoviePatchRequest> moviePatchRequestJson;
 
+    @Autowired
+    private JacksonTester<MovieResponse> movieResponseJson;
+
+    @Autowired
+    private JacksonTester<PagedModel<MovieResponse>> moviePageJson;
+
     @MockitoBean
     private MovieService movieService;
 
     @Test
     void findById_whenMovieExists_returnsMovie() throws Exception {
-        Long id = 100L;
-        MovieResponse expectedResponse = movieResponse(id, "test title");
+        Long movieId = 250L;
+        MovieResponse expectedResponse = movieResponse(movieId, MOVIE_TITLE);
 
-        given(movieService.findById(id)).willReturn(expectedResponse);
+        given(movieService.findById(movieId)).willReturn(expectedResponse);
 
-        mockMvc.perform(get(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
+        String expectedJson = movieResponseJson.write(expectedResponse).getJson();
+
+        mockMvc.perform(get(BASE_URL + "/{id}", movieId)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(100))
-                .andExpect(jsonPath("$.title").value("test title"))
-                .andExpect(jsonPath("$.description").value("test description"))
-                .andExpect(jsonPath("$.ageRating").value(AgeRating.ANY.name()))
-                .andExpect(jsonPath("$.durationSeconds").value(1000));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
-        then(movieService).should().findById(id);
+        then(movieService).should().findById(movieId);
     }
 
     @Test
     void findById_whenMovieDoesNotExist_returnsNotFound() throws Exception {
-        Long id = 999L;
+        Long movieId = 999L;
 
-        given(movieService.findById(id)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(id)));
+        given(movieService.findById(movieId)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(movieId)));
 
-        mockMvc.perform(get(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Movie with 999 id not found"))
-                .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+        mockMvc.perform(get(BASE_URL + "/{id}", movieId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(expectNotFound(movieId));
 
-        then(movieService).should().findById(id);
+        then(movieService).should().findById(movieId);
     }
 
     @Test
     void findAll_returnsMovieList() throws Exception {
         List<MovieResponse> content = List.of(
-                movieResponse(100L, "test 1"),
-                movieResponse(101L, "test 2")
+                movieResponse(250L, "test 1"),
+                movieResponse(251L, "test 2")
         );
+
         Pageable pageable = PageRequest.of(0, 20, Sort.by("id").ascending());
         Page<MovieResponse> expectedPage = new PageImpl<>(content, pageable, 2);
 
         given(movieService.findAll(pageable)).willReturn(expectedPage);
+
+        String expectedJson = moviePageJson.write(new PagedModel<>(expectedPage)).getJson();
 
         mockMvc.perform(get(BASE_URL)
                         .param("page", "0")
@@ -105,111 +115,108 @@ class MovieControllerTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.content", hasSize(2)))
-                .andExpect(jsonPath("$.content[0].id").value(100))
-                .andExpect(jsonPath("$.content[0].title").value("test 1"))
-                .andExpect(jsonPath("$.content[1].id").value(101))
-                .andExpect(jsonPath("$.content[1].title").value("test 2"))
-                .andExpect(jsonPath("$.page.totalElements").value(2))
-                .andExpect(jsonPath("$.page.totalPages").value(1));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
         then(movieService).should().findAll(pageable);
     }
 
     @Test
-    void create_validDto_returnsMovie() throws Exception {
-        MovieCreateRequest dto = new MovieCreateRequest("test title", "test description", AgeRating.ANY, 1000);
-        MovieResponse expectedResponse = movieResponse(100L, "test title");
+    void create_whenRequestIsValid_returnsMovie() throws Exception {
+        MovieCreateRequest request = new MovieCreateRequest(MOVIE_TITLE, MOVIE_DESCRIPTION, AgeRating.ANY, 1000);
+        MovieResponse expectedResponse = movieResponse(250L, MOVIE_TITLE);
 
-        given(movieService.create(dto)).willReturn(expectedResponse);
+        given(movieService.create(request)).willReturn(expectedResponse);
+
+        String requestJson = movieCreateRequestJson.write(request).getJson();
+        String expectedJson = movieResponseJson.write(expectedResponse).getJson();
 
         mockMvc.perform(post(BASE_URL)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(movieCreateRequestJson.write(dto).getJson())
+                        .content(requestJson)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(100))
-                .andExpect(jsonPath("$.title").value("test title"))
-                .andExpect(jsonPath("$.description").value("test description"))
-                .andExpect(jsonPath("$.ageRating").value(AgeRating.ANY.name()))
-                .andExpect(jsonPath("$.durationSeconds").value(1000));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
-        then(movieService).should().create(dto);
+        then(movieService).should().create(request);
     }
 
     @Test
     void delete_whenMovieExists_deletesMovie() throws Exception {
-        Long id = 100L;
+        Long movieId = 250L;
 
-        mockMvc.perform(delete(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
+        mockMvc.perform(delete(BASE_URL + "/{id}", movieId)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNoContent());
 
-        then(movieService).should().delete(id);
+        then(movieService).should().delete(movieId);
     }
 
     @Test
     void delete_whenMovieDoesNotExist_returnsNotFound() throws Exception {
-        Long id = 999L;
+        Long movieId = 999L;
 
-        willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(id))).given(movieService).delete(id);
+        willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(movieId))).given(movieService).delete(movieId);
 
-        mockMvc.perform(delete(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Movie with 999 id not found"))
-                .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+        mockMvc.perform(delete(BASE_URL + "/{id}", movieId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(expectNotFound(movieId));
 
-        then(movieService).should().delete(id);
+        then(movieService).should().delete(movieId);
     }
 
     @Test
     void patch_whenMovieExists_returnsMovieResponse() throws Exception {
-        Long id = 100L;
-        MoviePatchRequest dto = new MoviePatchRequest("updated test title", "test description", AgeRating.ANY, 1000);
-        MovieResponse expectedResponse = movieResponse(id, "test updated title");
+        Long movieId = 250L;
+        MoviePatchRequest request = new MoviePatchRequest(UPDATED_MOVIE_TITLE, MOVIE_DESCRIPTION, AgeRating.ANY, 1000);
+        MovieResponse expectedResponse = movieResponse(movieId, UPDATED_MOVIE_TITLE);
 
-        given(movieService.patch(id, dto)).willReturn(expectedResponse);
+        given(movieService.patch(movieId, request)).willReturn(expectedResponse);
 
-        mockMvc.perform(patch(BASE_URL + "/{id}", id)
+        String requestJson = moviePatchRequestJson.write(request).getJson();
+        String expectedJson = movieResponseJson.write(expectedResponse).getJson();
+
+        mockMvc.perform(patch(BASE_URL + "/{id}", movieId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(moviePatchRequestJson.write(dto).getJson())
+                        .content(requestJson)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(100))
-                .andExpect(jsonPath("$.title").value("test updated title"))
-                .andExpect(jsonPath("$.description").value("test description"))
-                .andExpect(jsonPath("$.ageRating").value(AgeRating.ANY.name()))
-                .andExpect(jsonPath("$.durationSeconds").value(1000));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
-        then(movieService).should().patch(id, dto);
+        then(movieService).should().patch(movieId, request);
     }
 
     @Test
-    void patch_whenMovieDoesNotExist_throwsResourceNotFoundException() throws Exception {
-        Long id = 999L;
-        MoviePatchRequest dto = new MoviePatchRequest("updated test title", "test description", AgeRating.ANY, 1000);
+    void patch_whenMovieDoesNotExist_returnsNotFound() throws Exception {
+        Long movieId = 999L;
+        MoviePatchRequest request = new MoviePatchRequest(UPDATED_MOVIE_TITLE, MOVIE_DESCRIPTION, AgeRating.ANY, 1000);
 
-        given(movieService.patch(id, dto)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(id)));
+        given(movieService.patch(movieId, request)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(movieId)));
 
-        mockMvc.perform(patch(BASE_URL + "/{id}", id)
+        String requestJson = moviePatchRequestJson.write(request).getJson();
+
+        mockMvc.perform(patch(BASE_URL + "/{id}", movieId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(moviePatchRequestJson.write(dto).getJson())
+                        .content(requestJson)
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Movie with 999 id not found"))
-                .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+                .andExpect(expectNotFound(movieId));
 
-        then(movieService).should().patch(id, dto);
+        then(movieService).should().patch(movieId, request);
     }
 
     private static MovieResponse movieResponse(Long id, String title) {
-        return new MovieResponse(id, title, "test description", AgeRating.ANY, 1000);
+        return new MovieResponse(id, title, MOVIE_DESCRIPTION, AgeRating.ANY, 1000);
+    }
+
+    private static ResultMatcher expectNotFound(Long id) {
+        return result -> {
+            status().isNotFound().match(result);
+            content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
+            jsonPath("$.status").value(404).match(result);
+            jsonPath("$.error").value("Not Found").match(result);
+            jsonPath("$.message").value("Movie with %s id not found".formatted(id)).match(result);
+            jsonPath("$.timestamp").value(notNullValue()).match(result);
+        };
     }
 }

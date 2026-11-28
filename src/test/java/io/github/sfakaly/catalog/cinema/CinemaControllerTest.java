@@ -14,13 +14,15 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 
 import java.util.List;
 
-import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -39,6 +41,10 @@ class CinemaControllerTest {
 
     private final static String BASE_URL = "/api/v1/cinemas";
 
+    private static final String CINEMA_NAME = "test name";
+    private static final String CINEMA_ADDRESS = "test address name";
+    private static final String UPDATED_CINEMA_NAME = "changed test name";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -48,41 +54,44 @@ class CinemaControllerTest {
     @Autowired
     private JacksonTester<CinemaPatchRequest> cinemaPatchRequestJson;
 
+    @Autowired
+    private JacksonTester<CinemaResponse> cinemaResponseJson;
+
+    @Autowired
+    private JacksonTester<PagedModel<CinemaResponse>> cinemaPageJson;
+
     @MockitoBean
     private CinemaService cinemaService;
 
     @Test
     void findById_whenCinemaExists_returnsCinema() throws Exception {
-        Integer id = 100;
-        CinemaResponse expectedResponse = cinemaResponse(id, "test name");
+        Integer cinemaId = 100;
+        CinemaResponse expectedResponse = cinemaResponse(cinemaId, CINEMA_NAME);
 
-        given(cinemaService.findById(id)).willReturn(expectedResponse);
+        given(cinemaService.findById(cinemaId)).willReturn(expectedResponse);
 
-        mockMvc.perform(get(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
+        String expectedJson = cinemaResponseJson.write(expectedResponse).getJson();
+
+        mockMvc.perform(get(BASE_URL + "/{id}", cinemaId)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").value("test name"))
-                .andExpect(jsonPath("$.address").value("test address"));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
-        then(cinemaService).should().findById(id);
+        then(cinemaService).should().findById(cinemaId);
     }
 
     @Test
     void findById_whenCinemaDoesNotExist_returnsNotFound() throws Exception {
-        Integer id = 999;
+        Integer cinemaId = 999;
 
-        given(cinemaService.findById(id)).willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(id)));
+        given(cinemaService.findById(cinemaId)).willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId)));
 
-        mockMvc.perform(get(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Cinema with 999 id not found"))
-                .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+        mockMvc.perform(get(BASE_URL + "/{id}", cinemaId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(expectNotFound(cinemaId));
 
-        then(cinemaService).should().findById(id);
+        then(cinemaService).should().findById(cinemaId);
     }
 
     @Test
@@ -91,119 +100,124 @@ class CinemaControllerTest {
                 cinemaResponse(100, "test 1"),
                 cinemaResponse(101, "test 2")
         );
+
         Pageable pageable = PageRequest.of(0, 20, Sort.by("id").ascending());
         Page<CinemaResponse> expectedPage = new PageImpl<>(content, pageable, 2);
 
         given(cinemaService.findAll(pageable)).willReturn(expectedPage);
 
+        String expectedJson = cinemaPageJson.write(new PagedModel<>(expectedPage)).getJson();
+
         mockMvc.perform(get(BASE_URL)
-                    .param("page", "0")
-                    .param("size", "20")
-                    .param("sort", "id,asc")
-                    .accept(MediaType.APPLICATION_JSON))
+                        .param("page", "0")
+                        .param("size", "20")
+                        .param("sort", "id,asc")
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.content").value(hasSize(2)))
-                .andExpect(jsonPath("$.content[0].id").value(100))
-                .andExpect(jsonPath("$.content[0].name").value("test 1"))
-                .andExpect(jsonPath("$.content[1].id").value(101))
-                .andExpect(jsonPath("$.content[1].name").value("test 2"))
-                .andExpect(jsonPath("$.page.totalElements").value(2))
-                .andExpect(jsonPath("$.page.totalPages").value(1));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
         then(cinemaService).should().findAll(pageable);
     }
 
     @Test
-    void create_validDto_returnsCinema() throws Exception {
-        CinemaCreateRequest dto = new CinemaCreateRequest("test name", "test address");
-        CinemaResponse expectedResponse = cinemaResponse(100, "test name");
+    void create_whenRequestIsValid_returnsCinema() throws Exception {
+        CinemaCreateRequest request = new CinemaCreateRequest(CINEMA_NAME, CINEMA_ADDRESS);
+        CinemaResponse expectedResponse = cinemaResponse(100, CINEMA_NAME);
 
-        given(cinemaService.create(dto)).willReturn(expectedResponse);
+        given(cinemaService.create(request)).willReturn(expectedResponse);
+
+        String requestJson = cinemaCreateRequestJson.write(request).getJson();
+        String expectedJson = cinemaResponseJson.write(expectedResponse).getJson();
 
         mockMvc.perform(post(BASE_URL)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(cinemaCreateRequestJson.write(dto).getJson())
-                    .accept(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(100))
-                .andExpect(jsonPath("$.name").value("test name"))
-                .andExpect(jsonPath("$.address").value("test address"));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
-        then(cinemaService).should().create(dto);
+        then(cinemaService).should().create(request);
     }
 
     @Test
     void delete_whenCinemaExists_deletesCinema() throws Exception {
-        Integer id = 100;
+        Integer cinemaId = 100;
 
-        mockMvc.perform(delete(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
+        mockMvc.perform(delete(BASE_URL + "/{id}", cinemaId)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNoContent());
 
-        then(cinemaService).should().delete(id);
+        then(cinemaService).should().delete(cinemaId);
     }
 
     @Test
     void delete_whenCinemaDoesNotExist_returnsNotFound() throws Exception {
-        Integer id = 999;
+        Integer cinemaId = 999;
 
-        willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(id))).given(cinemaService).delete(id);
+        willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId))).given(cinemaService).delete(cinemaId);
 
-        mockMvc.perform(delete(BASE_URL + "/{id}", id).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Cinema with 999 id not found"))
-                .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+        mockMvc.perform(delete(BASE_URL + "/{id}", cinemaId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(expectNotFound(cinemaId));
 
-        then(cinemaService).should().delete(id);
+        then(cinemaService).should().delete(cinemaId);
     }
 
     @Test
     void patch_whenCinemaExists_returnsCinema() throws Exception {
-        Integer id = 100;
-        CinemaPatchRequest dto = new CinemaPatchRequest("updated test name", "test address");
-        CinemaResponse expectedResponse = cinemaResponse(id, "updated test name");
+        Integer cinemaId = 100;
 
-        given(cinemaService.patch(id, dto)).willReturn(expectedResponse);
+        CinemaPatchRequest request = new CinemaPatchRequest(UPDATED_CINEMA_NAME, CINEMA_ADDRESS);
+        CinemaResponse expectedResponse = cinemaResponse(cinemaId, UPDATED_CINEMA_NAME);
 
-        mockMvc.perform(patch(BASE_URL + "/{id}", id)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(cinemaPatchRequestJson.write(dto).getJson())
-                    .accept(MediaType.APPLICATION_JSON))
+        given(cinemaService.patch(cinemaId, request)).willReturn(expectedResponse);
+
+        String requestJson = cinemaPatchRequestJson.write(request).getJson();
+        String expectedJson = cinemaResponseJson.write(expectedResponse).getJson();
+
+        mockMvc.perform(patch(BASE_URL + "/{id}", cinemaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").value("updated test name"))
-                .andExpect(jsonPath("$.address").value("test address"));
+                .andExpect(content().json(expectedJson, JsonCompareMode.STRICT));
 
-        then(cinemaService).should().patch(id, dto);
+        then(cinemaService).should().patch(cinemaId, request);
     }
 
     @Test
     void patch_whenCinemaDoesNotExist_returnsNotFound() throws Exception {
-        Integer id = 999;
-        CinemaPatchRequest dto = new CinemaPatchRequest("updated test name", "test address");
+        Integer cinemaId = 999;
+        CinemaPatchRequest request = new CinemaPatchRequest(UPDATED_CINEMA_NAME, CINEMA_ADDRESS);
 
-        given(cinemaService.patch(id, dto)).willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(id)));
+        given(cinemaService.patch(cinemaId, request)).willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId)));
 
-        mockMvc.perform(patch(BASE_URL + "/{id}", id)
+        String requestJson = cinemaPatchRequestJson.write(request).getJson();
+
+        mockMvc.perform(patch(BASE_URL + "/{id}", cinemaId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(cinemaPatchRequestJson.write(dto).getJson())
+                        .content(requestJson)
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Cinema with 999 id not found"))
-                .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+                .andExpect(expectNotFound(cinemaId));
 
-        then(cinemaService).should().patch(id, dto);
+        then(cinemaService).should().patch(cinemaId, request);
     }
 
     private static CinemaResponse cinemaResponse(Integer id, String name) {
-        return new CinemaResponse(id, name, "test address");
+        return new CinemaResponse(id, name, CINEMA_ADDRESS);
+    }
+
+    private static ResultMatcher expectNotFound(Integer id) {
+        return result -> {
+            status().isNotFound().match(result);
+            content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
+            jsonPath("$.status").value(404).match(result);
+            jsonPath("$.error").value("Not Found").match(result);
+            jsonPath("$.message").value("Cinema with %s id not found".formatted(id)).match(result);
+            jsonPath("$.timestamp").value(notNullValue()).match(result);
+        };
     }
 }
