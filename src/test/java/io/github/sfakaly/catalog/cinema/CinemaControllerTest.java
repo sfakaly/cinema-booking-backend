@@ -85,7 +85,7 @@ class CinemaControllerTest {
     void findById_whenCinemaDoesNotExist_returnsNotFound() throws Exception {
         Integer cinemaId = 999;
 
-        given(cinemaService.findById(cinemaId)).willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId)));
+        given(cinemaService.findById(cinemaId)).willThrow(new ResourceNotFoundException("Cinema", cinemaId));
 
         mockMvc.perform(get(BASE_URL + "/{id}", cinemaId)
                         .accept(MediaType.APPLICATION_JSON))
@@ -156,7 +156,7 @@ class CinemaControllerTest {
     void delete_whenCinemaDoesNotExist_returnsNotFound() throws Exception {
         Integer cinemaId = 999;
 
-        willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId))).given(cinemaService).delete(cinemaId);
+        willThrow(new ResourceNotFoundException("Cinema", cinemaId)).given(cinemaService).delete(cinemaId);
 
         mockMvc.perform(delete(BASE_URL + "/{id}", cinemaId)
                         .accept(MediaType.APPLICATION_JSON))
@@ -193,7 +193,7 @@ class CinemaControllerTest {
         Integer cinemaId = 999;
         CinemaPatchRequest request = new CinemaPatchRequest(UPDATED_CINEMA_NAME, CINEMA_ADDRESS);
 
-        given(cinemaService.patch(cinemaId, request)).willThrow(new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId)));
+        given(cinemaService.patch(cinemaId, request)).willThrow(new ResourceNotFoundException("Cinema", cinemaId));
 
         String requestJson = cinemaPatchRequestJson.write(request).getJson();
 
@@ -216,7 +216,7 @@ class CinemaControllerTest {
             content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
             jsonPath("$.status").value(404).match(result);
             jsonPath("$.error").value("Not Found").match(result);
-            jsonPath("$.message").value("Cinema with %s id not found".formatted(id)).match(result);
+            jsonPath("$.message").value("Cinema with id %s was not found".formatted(id)).match(result);
             jsonPath("$.timestamp").value(notNullValue()).match(result);
         };
     }

@@ -85,7 +85,7 @@ class MovieControllerTest {
     void findById_whenMovieDoesNotExist_returnsNotFound() throws Exception {
         Long movieId = 999L;
 
-        given(movieService.findById(movieId)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(movieId)));
+        given(movieService.findById(movieId)).willThrow(new ResourceNotFoundException("Movie", movieId));
 
         mockMvc.perform(get(BASE_URL + "/{id}", movieId)
                         .accept(MediaType.APPLICATION_JSON))
@@ -156,7 +156,7 @@ class MovieControllerTest {
     void delete_whenMovieDoesNotExist_returnsNotFound() throws Exception {
         Long movieId = 999L;
 
-        willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(movieId))).given(movieService).delete(movieId);
+        willThrow(new ResourceNotFoundException("Movie", movieId)).given(movieService).delete(movieId);
 
         mockMvc.perform(delete(BASE_URL + "/{id}", movieId)
                         .accept(MediaType.APPLICATION_JSON))
@@ -192,7 +192,7 @@ class MovieControllerTest {
         Long movieId = 999L;
         MoviePatchRequest request = new MoviePatchRequest(UPDATED_MOVIE_TITLE, MOVIE_DESCRIPTION, AgeRating.ANY, 1000);
 
-        given(movieService.patch(movieId, request)).willThrow(new ResourceNotFoundException("Movie with %d id not found".formatted(movieId)));
+        given(movieService.patch(movieId, request)).willThrow(new ResourceNotFoundException("Movie", movieId));
 
         String requestJson = moviePatchRequestJson.write(request).getJson();
 
@@ -215,7 +215,7 @@ class MovieControllerTest {
             content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON).match(result);
             jsonPath("$.status").value(404).match(result);
             jsonPath("$.error").value("Not Found").match(result);
-            jsonPath("$.message").value("Movie with %s id not found".formatted(id)).match(result);
+            jsonPath("$.message").value("Movie with id %s was not found".formatted(id)).match(result);
             jsonPath("$.timestamp").value(notNullValue()).match(result);
         };
     }

@@ -84,7 +84,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.findById(hallId));
 
-        assertEquals("Hall with %d id not found".formatted(hallId), exception.getMessage());
+        assertEquals("Hall with id %s was not found".formatted(hallId), exception.getMessage());
 
         then(hallRepository).should().findById(hallId);
         then(hallMapper).shouldHaveNoInteractions();
@@ -147,7 +147,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.findAllByCinema(cinemaId, pageable));
 
-        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
+        assertEquals("Cinema with id %s was not found".formatted(cinemaId), exception.getMessage());
 
         then(cinemaRepository).should().existsById(cinemaId);
         then(hallRepository).shouldHaveNoInteractions();
@@ -198,7 +198,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.create(cinemaId, request));
 
-        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
+        assertEquals("Cinema with id %s was not found".formatted(cinemaId), exception.getMessage());
 
         then(cinemaRepository).should().findById(cinemaId);
         then(hallTypeRepository).shouldHaveNoInteractions();
@@ -220,7 +220,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.create(cinemaId, request));
 
-        assertEquals("Hall type with %d id not found".formatted(hallTypeId), exception.getMessage());
+        assertEquals("Hall type with id %s was not found".formatted(hallTypeId), exception.getMessage());
 
         then(cinemaRepository).should().findById(cinemaId);
         then(hallTypeRepository).should().findById(hallTypeId);
@@ -250,7 +250,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.delete(hallId));
 
-        assertEquals("Hall with %d id not found".formatted(hallId), exception.getMessage());
+        assertEquals("Hall with id %s was not found".formatted(hallId), exception.getMessage());
 
         then(hallRepository).should().findById(hallId);
         then(hallRepository).should(never()).delete(any(Hall.class));
@@ -292,7 +292,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.patch(hallId, request));
 
-        assertEquals("Hall with %d id not found".formatted(hallId), exception.getMessage());
+        assertEquals("Hall with id %s was not found".formatted(hallId), exception.getMessage());
 
         then(hallRepository).should().findById(hallId);
         then(hallTypeRepository).shouldHaveNoInteractions();
@@ -313,7 +313,7 @@ class HallServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 hallService.patch(hallId, request));
 
-        assertEquals("Hall type with %d id not found".formatted(hallTypeId), exception.getMessage());
+        assertEquals("Hall type with id %s was not found".formatted(hallTypeId), exception.getMessage());
 
         then(hallRepository).should().findById(hallId);
         then(hallTypeRepository).should().findById(hallTypeId);

@@ -67,7 +67,7 @@ class MovieServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 movieService.findById(movieId));
 
-        assertEquals("Movie with %d id not found".formatted(movieId), exception.getMessage());
+        assertEquals("Movie with id %s was not found".formatted(movieId), exception.getMessage());
 
         then(movieRepository).should().findById(movieId);
         then(movieMapper).shouldHaveNoInteractions();
@@ -139,7 +139,7 @@ class MovieServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 movieService.delete(movieId));
 
-        assertEquals("Movie with %d id not found".formatted(movieId), exception.getMessage());
+        assertEquals("Movie with id %s was not found".formatted(movieId), exception.getMessage());
 
         then(movieRepository).should().findById(movieId);
         then(movieRepository).should(never()).delete(any(Movie.class));
@@ -176,7 +176,7 @@ class MovieServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 movieService.patch(movieId, request));
 
-        assertEquals("Movie with %d id not found".formatted(movieId), exception.getMessage());
+        assertEquals("Movie with id %s was not found".formatted(movieId), exception.getMessage());
 
         then(movieRepository).should().findById(movieId);
         then(movieMapper).shouldHaveNoInteractions();

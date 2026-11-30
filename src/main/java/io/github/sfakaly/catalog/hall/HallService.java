@@ -38,7 +38,7 @@ public class HallService {
     @Transactional(readOnly = true)
     public Page<HallListResponse> findAllByCinema(Integer cinemaId, Pageable pageable) {
         if (!cinemaRepository.existsById(cinemaId)) {
-            throw new ResourceNotFoundException("Cinema with %d id not found".formatted(cinemaId));
+            throw new ResourceNotFoundException("Cinema", cinemaId);
         }
 
         Page<Hall> hallPage = hallRepository.findAllByCinema_Id(cinemaId, pageable);
@@ -80,16 +80,16 @@ public class HallService {
 
     private Hall findOrThrow(Integer id) {
         return hallRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Hall with %d id not found".formatted(id)));
+                .orElseThrow(() -> new ResourceNotFoundException("Hall", id));
     }
 
     private HallType findHallTypeOrThrow(Integer id) {
         return hallTypeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Hall type with %d id not found".formatted(id)));
+                .orElseThrow(() -> new ResourceNotFoundException("Hall type", id));
     }
 
     private Cinema findCinemaOrThrow(Integer id) {
         return cinemaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Cinema with %d id not found".formatted(id)));
+                .orElseThrow(() -> new ResourceNotFoundException("Cinema", id));
     }
 }

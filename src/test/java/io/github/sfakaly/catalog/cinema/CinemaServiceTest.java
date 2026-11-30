@@ -67,7 +67,7 @@ class CinemaServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 cinemaService.findById(cinemaId));
 
-        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
+        assertEquals("Cinema with id %s was not found".formatted(cinemaId), exception.getMessage());
 
         then(cinemaRepository).should().findById(cinemaId);
         then(cinemaMapper).shouldHaveNoInteractions();
@@ -139,7 +139,7 @@ class CinemaServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 cinemaService.delete(cinemaId));
 
-        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
+        assertEquals("Cinema with id %s was not found".formatted(cinemaId), exception.getMessage());
 
         then(cinemaRepository).should().findById(cinemaId);
         then(cinemaRepository).should(never()).delete(any(Cinema.class));
@@ -176,7 +176,7 @@ class CinemaServiceTest {
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () ->
                 cinemaService.patch(cinemaId, request));
 
-        assertEquals("Cinema with %d id not found".formatted(cinemaId), exception.getMessage());
+        assertEquals("Cinema with id %s was not found".formatted(cinemaId), exception.getMessage());
 
         then(cinemaRepository).should().findById(cinemaId);
         then(cinemaMapper).shouldHaveNoInteractions();

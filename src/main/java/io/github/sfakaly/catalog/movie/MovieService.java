@@ -52,6 +52,6 @@ public class MovieService {
 
     private Movie findOrThrow(Long id) {
         return movieRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Movie with %d id not found".formatted(id)));
+                .orElseThrow(() -> new ResourceNotFoundException("Movie", id));
     }
 }
